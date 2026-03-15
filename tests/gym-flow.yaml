@@ -1,0 +1,170 @@
+appId: com.adam.sportspot.pro.v1
+---
+# ============================================================================
+# gym-flow.yaml — Parcours complet Gérant (B2B)
+#
+# PRÉ-REQUIS :
+#   - Connecté en tant que Gérant : gym-test@sportspot.com / Test1234!
+#   - Au moins un élève en statut "pending" dans la liste Élèves
+#     (généré par le test user-flow.yaml → "CrossFit Test")
+#   - Le gérant a un planning configuré avec au moins une session aujourd'hui
+#
+# COUVRE :
+#   1. Dashboard → vérification des widgets
+#   2. Élèves → accepter une demande d'adhésion (WriteBatch atomique)
+#   3. Élèves → check-in manuel d'un membre actif
+#   4. Feed → créer un post Événement
+#   5. Stats → vérification des graphiques de revenus
+#   6. Réglages → modifier une offre existante
+# ============================================================================
+
+- launchApp:
+    clearState: false
+
+# Vérification qu'on est bien dans l'espace Gérant
+- assertVisible: "Tableau de bord"
+- assertNotVisible: "AUJOURD'HUI"   # Isolation /(gym-tabs) ≠ /(tabs)
+
+# ─── 1. Dashboard — vérification widgets ─────────────────────────────────────
+- assertVisible: "Annonces"
+
+# Vérifier la présence du bouton scanner QR (feature Partner+)
+- assertVisible:
+    id: "btn-qr-scanner"
+
+# Scroll pour voir les widgets
+- scroll
+
+# ─── 2. Élèves → Accepter une demande d'adhésion ─────────────────────────────
+- tapOn: "Élèves"
+- assertVisible: "Mes Élèves"
+
+# Aller sur l'onglet Demandes
+- tapOn: "Demandes"
+
+# Il doit y avoir au moins une demande (celle créée dans user-flow.yaml)
+- extendedWaitUntil:
+    visible: "sportif-test@sportspot.com"
+    timeout: 8000
+
+# Appuyer sur la demande pour voir les détails
+- tapOn: "sportif-test@sportspot.com"
+- assertVisible: "En attente de validation"
+
+# Accepter le membre (déclenche WriteBatch dans gymStudentsService.js)
+- tapOn: "Accepter"
+- assertVisible: "Confirmer l'acceptation"
+- tapOn: "Confirmer"
+
+# Vérification : le membre passe en statut "Actif"
+- extendedWaitUntil:
+    visible: "Actif"
+    timeout: 8000
+- assertNotVisible: "En attente"
+
+# ─── 3. Check-in manuel ───────────────────────────────────────────────────────
+# Revenir à la liste des membres actifs
+- tapOn: "Membres"
+
+# Trouver et appuyer sur le membre qu'on vient d'accepter
+- extendedWaitUntil:
+    visible: "sportif-test@sportspot.com"
+    timeout: 6000
+- tapOn: "sportif-test@sportspot.com"
+
+# Ouvrir le panneau de détail et faire le check-in
+- assertVisible: "Fiche Membre"
+- tapOn: "Check-in Manuel"
+
+# Confirmation du check-in (avec message de succès)
+- extendedWaitUntil:
+    visible: "Présence enregistrée"
+    timeout: 6000
+
+# Fermer le détail
+- tapOn: "Fermer"
+
+# ─── 4. Feed → créer un post Événement ────────────────────────────────────────
+- tapOn: "Feed"
+- assertVisible: "Mur du club"
+
+# Ouvrir le formulaire de création
+- tapOn:
+    id: "btn-create-post"
+- assertVisible: "Créer une publication"
+
+# Sélectionner le type Événement
+- tapOn: "Standard"   # Bouton type actif par défaut
+- tapOn: "Événement"
+
+# Remplir le formulaire
+- tapOn:
+    id: "input-post-title"
+- inputText: "Portes Ouvertes — Samedi 10h"
+
+- tapOn:
+    id: "input-post-date"
+- inputText: "Samedi 22 mars 14h00"
+
+- tapOn:
+    id: "input-post-content"
+- inputText: "Venez découvrir nos nouvelles installations ! Entrée gratuite."
+- hideKeyboard
+
+# Publier
+- tapOn: "Publier"
+
+# Vérification que le post apparaît en haut du feed
+- extendedWaitUntil:
+    visible: "Portes Ouvertes — Samedi 10h"
+    timeout: 8000
+
+# ─── 5. Stats → vérification des graphiques ───────────────────────────────────
+- tapOn: "Stats"
+- assertVisible: "Analytics"
+
+# Onglet Revenus
+- tapOn: "Revenus"
+- assertVisible: "Résumé Global"
+
+# Vérifier que le graphique s'affiche (SVG path généré sans crash)
+- assertVisible:
+    id: "chart-revenus"
+
+# Onglet Assiduité
+- tapOn: "Assiduité"
+- assertVisible:
+    id: "chart-assiduite"
+
+# Onglet Merch
+- tapOn: "Merch"
+- assertVisible: "Boutique"
+
+# ─── 6. Réglages → modifier une offre ─────────────────────────────────────────
+- tapOn: "Réglages"
+- assertVisible: "ADMINISTRATION"
+
+- tapOn: "Informations"
+- assertVisible: "Gestion Profil"
+
+# Naviguer vers l'onglet Offres
+- tapOn: "OFFRES"
+
+# Modifier une offre existante (ou créer si absente)
+- tapOn:
+    id: "btn-edit-first-offer"
+- assertVisible: "Modifier l'offre"
+
+# Changer le tarif mensuel
+- tapOn: "Mensuel"
+- clearText
+- inputText: "55"
+- hideKeyboard
+
+- tapOn: "Valider les tarifs"
+- tapOn: "Enregistrer les modifications"
+
+# Confirmation de sauvegarde
+- extendedWaitUntil:
+    visible: "Modifications enregistrées"
+    timeout: 6000

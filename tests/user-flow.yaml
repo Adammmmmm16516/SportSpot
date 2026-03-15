@@ -1,0 +1,135 @@
+appId: com.adam.sportspot.pro.v1
+---
+# ============================================================================
+# user-flow.yaml — Parcours complet Sportif (B2C)
+#
+# PRÉ-REQUIS :
+#   - Connecté en tant que Sportif : sportif-test@sportspot.com / Test1234!
+#   - Au moins une salle "CrossFit Test" visible dans la liste Découvrir
+#   - Cette salle propose une offre "Standard"
+#   - Le sportif n'est PAS encore membre de cette salle
+#
+# COUVRE :
+#   1. Accueil (agenda du jour)
+#   2. Découverte & filtres avancés
+#   3. Détail salle → rejoindre → sélection offre → confirmation UI
+#   4. Onglet Mes Salles → vérification abonnement en attente
+#   5. Chat → envoi d'un message à la salle
+#   6. Réglages → mise à jour du profil
+# ============================================================================
+
+- launchApp:
+    clearState: false
+
+# ─── 1. Accueil (agenda du jour) ─────────────────────────────────────────────
+- assertVisible: "AUJOURD'HUI"
+- assertVisible: "Ma journée"
+- scroll
+
+# Vérification qu'on est bien dans l'espace Sportif (isolé de /(gym-tabs))
+- assertNotVisible: "Tableau de bord"
+
+# ─── 2. Découverte & Filtres ─────────────────────────────────────────────────
+- tapOn: "Découvrir"
+- assertVisible: "Explorer"
+
+# Ouvrir le panneau Filtres
+- tapOn:
+    id: "btn-filtres"
+- assertVisible: "Filtres avancés"
+
+# Sélectionner une catégorie de sport
+- tapOn: "Fitness"
+
+# Appliquer les filtres
+- tapOn: "Afficher les résultats"
+
+# Vérifier que la liste est filtrée (au moins une carte visible)
+- assertVisible: "CrossFit Test"
+
+# Switch vers la vue carte
+- tapOn:
+    id: "btn-toggle-map"
+- assertVisible: "Liste"       # Le bouton affiche "Liste" quand on est en mode Carte
+
+# Revenir en liste
+- tapOn: "Liste"
+
+# ─── 3. Détail salle → Rejoindre ─────────────────────────────────────────────
+- tapOn: "CrossFit Test"
+
+# Vérifications dans la page détail
+- assertVisible: "CrossFit Test"
+- assertVisible: "Offres"
+
+# Naviguer vers l'onglet Offres
+- tapOn: "Offres"
+- assertVisible: "Rejoindre le club"
+
+# Appuyer sur Rejoindre
+- tapOn: "Rejoindre le club"
+
+# La modal de sélection d'offre doit apparaître
+- assertVisible: "Choisir une formule"
+- assertVisible: "Standard"
+
+# Sélectionner l'offre Standard
+- tapOn: "Standard"
+
+# Vérification de la confirmation (Optimistic UI)
+- extendedWaitUntil:
+    visible: "Demande envoyée"
+    timeout: 8000
+
+# Fermer l'alerte
+- tapOn: "OK"
+
+# ─── 4. Mes Salles → abonnement en attente ───────────────────────────────────
+- tapOn: "Mes salles"
+- assertVisible: "Mes Salles"
+
+# La salle doit apparaître avec le statut "En attente"
+- extendedWaitUntil:
+    visible: "CrossFit Test"
+    timeout: 8000
+- assertVisible: "En attente"
+
+# ─── 5. Chat → envoyer un message ────────────────────────────────────────────
+# Appuyer sur l'icône message de la carte salle
+- tapOn:
+    id: "btn-chat-crossfit-test"
+
+- assertVisible: "CrossFit Test"   # Header du chat
+
+# Saisir et envoyer un message
+- tapOn:
+    id: "input-message"
+- inputText: "Bonjour, je viens de faire ma demande d'adhésion !"
+- tapOn:
+    id: "btn-send-message"
+
+# Vérification que le message apparaît dans le fil
+- extendedWaitUntil:
+    visible: "Bonjour, je viens de faire ma demande"
+    timeout: 6000
+
+# ─── 6. Réglages → mise à jour du profil ────────────────────────────────────
+- tapOn: "Réglages"
+- assertVisible: "Mon Profil"
+
+- tapOn: "Informations personnelles"
+- assertVisible: "Prénom"
+
+# Modifier le prénom
+- tapOn:
+    id: "input-firstname"
+- clearText
+- inputText: "AdamTest"
+- hideKeyboard
+
+- tapOn: "Enregistrer"
+
+# Confirmation de sauvegarde
+- extendedWaitUntil:
+    visible: "Profil mis à jour"
+    timeout: 6000

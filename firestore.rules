@@ -1,0 +1,37 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Règle 1 : Les profils SPORTIFS (Users)
+    // Seul l'utilisateur lui-même peut lire ou modifier son profil
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Règle 2 : Les profils SALLES (Gyms)
+    match /gyms/{gymId} {
+      // Tout le monde peut LIRE les infos d'une salle (pour les afficher dans la liste)
+      allow read: if true;
+      
+      // Seul le gérant de la salle peut MODIFIER ses infos
+      allow write: if request.auth != null && request.auth.uid == gymId;
+      
+      // SOUS-COLLECTIONS (Offres, Coachs, etc.)
+      match /{document=**} {
+        allow read: if true;
+        allow write: if request.auth != null && request.auth.uid == gymId;
+      }
+    }
+    
+    // Règle 3 : Les Réservations / Commandes
+    match /merchReservations/{orderId} {
+      // On autorise la création si on est connecté
+      allow create: if request.auth != null;
+      // On autorise la lecture/modif si on est l'acheteur OU le vendeur (la salle)
+      allow read, update: if request.auth != null && (
+        resource.data.userId == request.auth.uid || 
+        resource.data.gymId == request.auth.uid
+      );
+    }
+  }
+}

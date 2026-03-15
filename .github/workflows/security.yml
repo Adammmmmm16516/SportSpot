@@ -1,0 +1,36 @@
+name: Security Scan
+
+on:
+  push:
+    branches: ['main']
+  pull_request:
+    branches: ['main']
+
+jobs:
+  dependency-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '18'
+
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps
+
+      # 1. Vérifie les failles connues dans les librairies (NPM Audit)
+      - name: Run NPM Audit
+        run: npm audit --audit-level=high
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      # 2. Vérifie qu'aucune clé privée (API Key) n'est écrite en dur dans le code
+      # (Ceci est une simulation basique pour l'exemple, des outils comme TruffleHog font ça mieux)
+      - name: Check for hardcoded secrets
+        run: |
+          grep -r "AIza" . || true
+          echo "Si des clés Firebase apparaissent ci-dessus, mettez-les dans un .env !"

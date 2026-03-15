@@ -1,0 +1,105 @@
+appId: com.adam.sportspot.pro.v1
+---
+# ============================================================================
+# login-test.yaml — Flux de connexion (les deux rôles)
+#
+# PRÉ-REQUIS :
+#   - Compte sportif existant : sportif-test@sportspot.com / Test1234!
+#   - Compte gérant existant  : gym-test@sportspot.com     / Test1234!
+#   - L'app est installée sur le device/simulateur
+#
+# COUVRE :
+#   - Sélection du rôle sur l'écran d'accueil
+#   - Connexion Sportif → redirection vers l'espace /(tabs)
+#   - Déconnexion propre (pas d'erreur "Unmatched route")
+#   - Connexion Gérant → redirection vers l'espace /(gym-tabs)
+#   - Isolation GATEKEEPER : un gérant NE peut PAS accéder à l'espace Sportif
+# ============================================================================
+
+# ─── SCÉNARIO 1 : Login Sportif ──────────────────────────────────────────────
+- launchApp:
+    clearState: true
+
+# 1. Écran d'accueil
+- assertVisible: "SportSpot"
+- tapOn: "Sportif"
+- tapOn: "Se connecter"
+
+# 2. Écran login — rôle Sportif
+- assertVisible: "Connexion"
+- assertVisible: "Espace Sportif"
+- tapOn:
+    id: "input-email"
+- inputText: "sportif-test@sportspot.com"
+- tapOn:
+    id: "input-password"
+- inputText: "Test1234!"
+- hideKeyboard
+- tapOn: "Se connecter"
+
+# 3. Vérification : on est bien dans l'espace Sportif (/(tabs))
+- extendedWaitUntil:
+    visible: "AUJOURD'HUI"
+    timeout: 12000
+- assertNotVisible: "Tableau de bord"  # Vérification isolation : pas dans /(gym-tabs)
+
+# 4. Déconnexion propre depuis les Réglages
+- tapOn: "Réglages"
+- scrollToBottom
+- tapOn: "Se déconnecter"
+- assertVisible: "Confirmer"          # Modal de confirmation
+- tapOn: "Confirmer"
+
+# 5. Vérification retour écran d'accueil (pas de crash "Unmatched route")
+- extendedWaitUntil:
+    visible: "SportSpot"
+    timeout: 8000
+
+# ─── SCÉNARIO 2 : Login Gérant ───────────────────────────────────────────────
+- tapOn: "Salle / Club"
+- tapOn: "Se connecter"
+
+# 6. Écran login — rôle Gérant
+- assertVisible: "Connexion"
+- assertVisible: "Espace Pro"
+- tapOn:
+    id: "input-email"
+- inputText: "gym-test@sportspot.com"
+- tapOn:
+    id: "input-password"
+- inputText: "Test1234!"
+- hideKeyboard
+- tapOn: "Se connecter"
+
+# 7. Vérification : on est bien dans l'espace Gérant (/(gym-tabs))
+- extendedWaitUntil:
+    visible: "Tableau de bord"
+    timeout: 12000
+- assertNotVisible: "AUJOURD'HUI"     # Vérification isolation : pas dans /(tabs)
+
+# ─── SCÉNARIO 3 : Mauvais espace → message d'erreur ─────────────────────────
+- tapOn: "Réglages"
+- scrollToBottom
+- tapOn: "Se déconnecter"
+- tapOn: "Confirmer"
+- extendedWaitUntil:
+    visible: "SportSpot"
+    timeout: 8000
+
+# Tentative d'un gérant sur l'espace Sportif
+- tapOn: "Sportif"
+- tapOn: "Se connecter"
+- tapOn:
+    id: "input-email"
+- inputText: "gym-test@sportspot.com"
+- tapOn:
+    id: "input-password"
+- inputText: "Test1234!"
+- hideKeyboard
+- tapOn: "Se connecter"
+
+# 8. Doit afficher une erreur, PAS rediriger vers /(tabs)
+- extendedWaitUntil:
+    visible: "Vous êtes enregistré en tant que Salle"
+    timeout: 8000
+- assertNotVisible: "AUJOURD'HUI"     # L'espace Sportif NE doit PAS s'ouvrir

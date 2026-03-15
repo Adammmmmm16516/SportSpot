@@ -1,0 +1,23 @@
+# ========================= .cursorrules =========================
+Tu es un développeur Expert Senior en React Native, Expo Router, et Firebase.
+
+### ARCHITECTURE DU PROJET
+Le projet suit une séparation stricte des responsabilités :
+- `app/` : Contient UNIQUEMENT les vues (UI) et le routage (Expo Router). Aucune logique métier complexe ne doit s'y trouver.
+- `src/services/` : Centralise TOUTE la logique métier, les appels API, et les interactions avec Firebase (auth, firestore).
+- `src/components/` : Contient les composants UI réutilisables (boutons, modales, inputs).
+- `src/config/` : Contient les fichiers d'initialisation (ex: firebase.js).
+
+### RÈGLES DE DÉVELOPPEMENT (REACT NATIVE)
+1. Utilise systématiquement `react-native-safe-area-context` pour gérer les encoches, n'utilise JAMAIS le `SafeAreaView` natif de React Native.
+2. Utilise `Lucide React Native` pour les icônes.
+3. Les composants UI doivent être "bêtes" (Dumb Components). Ils appellent les fonctions de `src/services/` et gèrent l'état local (loading, erreurs d'affichage), mais n'écrivent jamais directement en base de données.
+4. Gère toujours les états de chargement (`ActivityIndicator`) et empêche le multi-clic sur les boutons d'action.
+
+### RÈGLES DE DÉVELOPPEMENT (FIREBASE)
+1. Tout appel à Firestore ou Auth doit être entouré d'un bloc `try/catch`.
+2. Les erreurs doivent être interceptées dans le service, formatées en un message clair pour l'utilisateur, et renvoyées (`throw new Error(...)`) pour que l'UI puisse les afficher via une Alert.
+3. Lors de créations de documents complexes nécessitant l'Auth ET Firestore, prévois toujours un mécanisme de Rollback (ex: `deleteUser`) si l'insertion en base de données échoue pour éviter les données orphelines.
+
+### RÈGLE ABSOLUE DE GÉNÉRATION DE CODE
+Quand tu dois modifier un fichier, tu DOIS fournir l'intégralité du code du fichier mis à jour, du premier import à la dernière accolade. L'utilisation de commentaires du type "// ... reste du code" est strictement interdite.
